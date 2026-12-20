@@ -26,6 +26,11 @@ const BOX_LINE_HEIGHT_PX = 17;
 const BOX_BOTTOM_MARGIN = 6;
 /** Clear space kept between two boxes stacked in the same column */
 const BOX_GAP_PX = 6;
+/** How far (in mushaf lines) a box may slide below its aya to stay in the first
+ *  column, before a second column is opened further from the page */
+const MAX_SLIDE_LINES = 3;
+/** Line spacing used before the real lines have been measured */
+const FALLBACK_LINE_SPACING_PX = 48;
 
 /** Which edge of the page a box sits against */
 type Side = "right" | "left";
@@ -94,6 +99,21 @@ export class HomeComponent implements OnDestroy {
     const natural = measured ?? this._estimateLineTop(inp, lineIdx);
     const boxH = this.estimateBoxHeight(inp);
     return Math.min(natural, this._panelHeight() - boxH - BOX_BOTTOM_MARGIN);
+  }
+
+  /** Where the box is drawn: level with its aya, plus any slide assignPlacement gave it */
+  getBoxTop(inp: any): number {
+    return this.getAyaTop(inp) + (inp._slidePx ?? 0);
+  }
+
+  /** Distance between two mushaf lines, from the measured lines when we have them */
+  private _lineSpacing(): number {
+    const tops = this._lineTops;
+    if (tops.length > 1) {
+      const spacing = (tops[tops.length - 1] - tops[0]) / (tops.length - 1);
+      if (spacing > 0) return spacing;
+    }
+    return FALLBACK_LINE_SPACING_PX;
   }
 
   /** Height of a motashabehat panel — read from the DOM so it always agrees with
@@ -217,8 +237,10 @@ onMotshbehatGenerated($event: InputItem[]) {
   /**
    * Places each box beside its aya, preferring the side the aya starts on.
    * When that side is already taken at the same height the box moves to the other
-   * side before a second column is opened — a free opposite side always reads
-   * better than stacking two columns of references on one edge.
+   * side, and when both are taken it slides a little down on whichever side frees up
+   * first. Only when neither side has room within MAX_SLIDE_LINES is a second column
+   * opened — that column sits away from the page, so it is the last resort. This
+   * matters when three or more ayat start on one line (e.g. آل عمران 1–3 on page 50).
    */
   private assignPlacement(): void {
     const boxes = [...this._boxes].sort((a, b) => (a._lineIdx ?? 0) - (b._lineIdx ?? 0));
@@ -228,8 +250,11 @@ onMotshbehatGenerated($event: InputItem[]) {
 
     // bottom-most y already used, per side and column
     const used: Record<Side, number[]> = { right: [], left: [] };
+    const maxSlide = MAX_SLIDE_LINES * this._lineSpacing();
+    const bottomLimit = this._panelHeight() - BOX_BOTTOM_MARGIN;
 
     boxes.forEach((inp) => {
+      inp._slidePx = 0;
       const top = this.getAyaTop(inp);
       const height = this.estimateBoxHeight(inp);
       const preferred: Side = inp._startsRight ? "right" : "left";
@@ -237,12 +262,17 @@ onMotshbehatGenerated($event: InputItem[]) {
 
       let placed = false;
       for (let col = 0; col <= MAX_COL_INDEX && !placed; col++) {
+        // earliest free y on each side of this column; the preferred side wins ties
+        let best: { side: Side; y: number } | null = null;
         for (const side of [preferred, other]) {
-          if ((used[side][col] ?? 0) <= top) {
-            this._place(inp, side, col, top, height, used);
-            placed = true;
-            break;
-          }
+          const y = Math.max(top, used[side][col] ?? 0);
+          const fits = y - top <= maxSlide && y + height <= bottomLimit;
+          if (fits && (!best || y < best.y)) best = { side, y };
+        }
+        if (best) {
+          inp._slidePx = best.y - top;
+          this._place(inp, best.side, col, best.y, height, used);
+          placed = true;
         }
       }
       // Everything is occupied — fall back to the preferred side's last column

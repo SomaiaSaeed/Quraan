@@ -7,7 +7,7 @@
       <div *ngFor="let inp of rightMotashabehatSpans"
         class="motashabehat-box"
         [class.motashabehat-box--active]="hasHighlight(inp)"
-        [style.top.px]="getAyaTop(inp)"
+        [style.top.px]="getBoxTop(inp)"
         [style.right.px]="getColOffset(inp)">
         <span *ngIf="hasHighlight(inp)" class="mot-indicator"></span>
         <span *ngFor="let sura of inp.mergedSuras"
@@ -39,7 +39,7 @@
       <div *ngFor="let inp of leftMotashabehatSpans"
         class="motashabehat-box"
         [class.motashabehat-box--active]="hasHighlight(inp)"
-        [style.top.px]="getAyaTop(inp)"
+        [style.top.px]="getBoxTop(inp)"
         [style.left.px]="getColOffset(inp)">
         <span *ngIf="hasHighlight(inp)" class="mot-indicator"></span>
         <span *ngFor="let sura of inp.mergedSuras"
