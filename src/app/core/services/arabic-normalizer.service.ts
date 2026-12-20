@@ -26,7 +26,11 @@ export class ArabicNormalizerService {
   private static readonly RE_KASHIDA      = /\u0640/g;  // kashida (tatweel) ـ  → removed (Arabic elongation stroke)
   // Uthmani → modern spelling. Order matters: the two-character sequences first.
   private static readonly RE_HAMZA_ALEF   = /\u0621\u0627/g;     // ءا (ءَامَنُوا) → ا, i.e. modern آ
-  private static readonly RE_WAW_SUP_ALEF = /\u0648\u0670/g;     // وٰ (ٱلصَّلَوٰة) → ا, i.e. modern الصلاة
+  // وٰ is written ا only before ة or ا (ٱلصَّلَوٰة → الصلاة, ٱلرِّبَوٰا۟ → الربا). Everywhere
+  // else it keeps the waw: أَمْوَٰلَكُمْ → أموالكم, ٱلسَّمَٰوَٰتِ → السماوات. Folding every
+  // وٰ to ا turned أموالكم into امالكم, so a search for مالك matched it.
+  private static readonly RE_WAW_SUP_ALEF = /\u0648\u0670(?=[\u0629\u0627])/g;  // → ا
+  private static readonly RE_WAW_SUP_ALEF_REST = /\u0648\u0670/g;               // → وا
   private static readonly RE_ALEF_MADDA   = /\u0622/g;           // آ → ا
   private static readonly RE_HAMZA_LONE   = /\u0621/g;           // ء (أَرَءَيْتُم, شَىْء) → ا
   // ىٰ inside a word (before a suffix) is written ا today: أَتَىٰكَ → أتاك, هَدَىٰهُمْ → هداهم.
@@ -43,6 +47,7 @@ export class ArabicNormalizerService {
       .replace(ArabicNormalizerService.RE_HAMZA,        '\u0627')
       .replace(ArabicNormalizerService.RE_HAMZA_ALEF,   '\u0627')
       .replace(ArabicNormalizerService.RE_WAW_SUP_ALEF, '\u0627')
+      .replace(ArabicNormalizerService.RE_WAW_SUP_ALEF_REST, '\u0648\u0627')
       .replace(ArabicNormalizerService.RE_ALEF_MADDA,   '\u0627')
       .replace(ArabicNormalizerService.RE_HAMZA_LONE,   '\u0627')
       .replace(ArabicNormalizerService.RE_ALEF_WASLA,   '\u0627')
