@@ -74,9 +74,28 @@ export class ArabicNormalizerService {
    */
   ayaMatches(ayaText: string, ayaOthmani: string, query: string): boolean {
     const q = this.joinVocative(query);
-    return this.strip(ayaText || '').includes(this.strip(q))
-        || this.stripSimple((ayaOthmani || '').trim()).includes(this.stripSimple(q));
+    return this.wordStartRegex(this.strip(q)).test(this.strip(ayaText || ''))
+        || this.wordStartRegex(this.stripSimple(q)).test(this.stripSimple((ayaOthmani || '').trim()));
   }
+
+  /**
+   * The query has to start a word, after any of the prefixes that attach to the
+   * front of a word: و / ف, then ب / ل / ك, then ال, or the vocative يا.
+   * A plain "contains" let مالك match أَعْمَٰلُكُمْ; this keeps مَٰلِكِ, وَمَٰلِكِ and
+   * يَٰمَٰلِكُ while dropping matches from the middle of another word.
+   * Compiled regexes are cached because one search tests all 6,236 ayat.
+   */
+  private wordStartRegex(normalisedQuery: string): RegExp {
+    let re = this._wordStartCache.get(normalisedQuery);
+    if (!re) {
+      const escaped = normalisedQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      re = new RegExp(`(?:^|\\s)(?:[\u0648\u0641])?(?:[\u0628\u0644\u0643])?(?:\u0627\u0644)?(?:\u064A\u0627)?${escaped}`);
+      if (this._wordStartCache.size > 50) this._wordStartCache.clear();
+      this._wordStartCache.set(normalisedQuery, re);
+    }
+    return re;
+  }
+  private readonly _wordStartCache = new Map<string, RegExp>();
 
   /** Does this aya start with the query? Same two-text rule as ayaMatches. */
   ayaStartsWith(ayaText: string, ayaOthmani: string, query: string): boolean {
