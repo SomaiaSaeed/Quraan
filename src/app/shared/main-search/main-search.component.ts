@@ -180,10 +180,15 @@ export class MainSearchComponent implements OnInit, OnDestroy {
   // ── popup ──────────────────────────────────────────────────────────────────
 
   openSearchResult(inp?: HTMLInputElement): void {
+    if (inp) this.searchWord = inp.value;
     if (!this.searchWord?.trim()) return;
-    if (inp) this.onInput(inp.value);
+    // run now rather than through the debounce, so the popup and the search page
+    // never show the results of an earlier word
+    this._performSearch(this.searchWord);
     this.historyService.add(this.searchWord);  // Bug 5 – shared service
     this.showDropdown = false;
+    // keep the search page (إعدادت البحث) in step with the latest header search
+    this.dataSharingService.updateSelectedData(this.searchResults, this.searchWord);
 
     this.isMaximized = false;
     this._resultDialog?.close();   // never stack a second copy of the same results
