@@ -29,6 +29,12 @@ export class ArabicNormalizerService {
   private static readonly RE_WAW_SUP_ALEF = /\u0648\u0670/g;     // وٰ (ٱلصَّلَوٰة) → ا, i.e. modern الصلاة
   private static readonly RE_ALEF_MADDA   = /\u0622/g;           // آ → ا
   private static readonly RE_HAMZA_LONE   = /\u0621/g;           // ء (أَرَءَيْتُم, شَىْء) → ا
+  // ىٰ inside a word (before a suffix) is written ا today: أَتَىٰكَ → أتاك, هَدَىٰهُمْ → هداهم.
+  // At the end of a word it stays ى (مُوسَىٰ → موسى), so only fold it when a letter follows.
+  private static readonly RE_MAQSURA_SUP_ALEF_MID = /\u0649\u0670(?=[\u0621-\u064A])/g;
+  // The Uthmani text joins the vocative to its noun (يَٰمُوسَىٰ, يَٰٓأَيُّهَا, هَٰٓأَنتُمْ),
+  // but people type it as a separate word: يا موسى. Join it in the query to match.
+  private static readonly RE_VOCATIVE_SPACE = /(^|\s)(\u064A\u0627|\u0647\u0627)\s+/g;
 
   /** Shared by both levels; everything except how U+0670 is treated. */
   private common(text: string): string {
@@ -40,6 +46,7 @@ export class ArabicNormalizerService {
       .replace(ArabicNormalizerService.RE_ALEF_MADDA,   '\u0627')
       .replace(ArabicNormalizerService.RE_HAMZA_LONE,   '\u0627')
       .replace(ArabicNormalizerService.RE_ALEF_WASLA,   '\u0627')
+      .replace(ArabicNormalizerService.RE_MAQSURA_SUP_ALEF_MID, '\u0627')
       .replace(ArabicNormalizerService.RE_ALEF_MAQSURA, '\u064A')
       .replace(ArabicNormalizerService.RE_QURAN_MARKS,  '')
       .replace(ArabicNormalizerService.RE_KASHIDA,      '');
@@ -61,8 +68,21 @@ export class ArabicNormalizerService {
    * popup and the results page can never answer this differently.
    */
   ayaMatches(ayaText: string, ayaOthmani: string, query: string): boolean {
-    return this.strip(ayaText || '').includes(this.strip(query))
-        || this.stripSimple((ayaOthmani || '').trim()).includes(this.stripSimple(query));
+    const q = this.joinVocative(query);
+    return this.strip(ayaText || '').includes(this.strip(q))
+        || this.stripSimple((ayaOthmani || '').trim()).includes(this.stripSimple(q));
+  }
+
+  /** Does this aya start with the query? Same two-text rule as ayaMatches. */
+  ayaStartsWith(ayaText: string, ayaOthmani: string, query: string): boolean {
+    const q = this.joinVocative(query);
+    return this.strip((ayaText || '').trim()).startsWith(this.strip(q))
+        || this.stripSimple((ayaOthmani || '').trim()).startsWith(this.stripSimple(q));
+  }
+
+  /** يا موسى → ياموسى, ها أنتم → هاأنتم: the mushaf writes the vocative joined to its noun. */
+  private joinVocative(query: string): string {
+    return query.replace(ArabicNormalizerService.RE_VOCATIVE_SPACE, '$1$2');
   }
 
   /**

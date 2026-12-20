@@ -129,12 +129,11 @@ export class SearchTableComponent implements OnInit {
     let data = [...this.originalData];
 
     if (this.contentMode === 'startOfAyah') {
-      const query = this.normalizer.strip(this.searchQuery?.trim() || '');
+      const query = this.searchQuery?.trim() || '';
       if (query) {
-        data = data.filter(item => {
-          const text = this.normalizer.strip(item.data?.AyaText?.trim() || '');
-          return text.startsWith(query);
-        });
+        data = data.filter(item =>
+          this.normalizer.ayaStartsWith(item.data?.AyaText, item.data?.AyaText_Othmani, query)
+        );
       }
     } else if (this.suraFilter) {
       data = data.filter(item => item.data?.Sura_Name === this.suraFilter);
@@ -167,13 +166,9 @@ export class SearchTableComponent implements OnInit {
     if (!q) {
       this._displayData = base;
     } else {
-      const qFull   = this.normalizer.strip(q);
-      const qSimple = this.normalizer.stripSimple(q);
-      this._displayData = base.filter(item => {
-        const text = item.data?.AyaText_Othmani || item.data?.AyaText || '';
-        return this.normalizer.strip(text).includes(qFull) ||
-               this.normalizer.stripSimple(text).includes(qSimple);
-      });
+      this._displayData = base.filter(item =>
+        this.normalizer.ayaMatches(item.data?.AyaText, item.data?.AyaText_Othmani, q)
+      );
     }
 
     this.currentPage = 1;  // Bug 3 fix
