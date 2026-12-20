@@ -118,7 +118,10 @@
   <main>
     <ul class="result-list tw-space-y-0 tw-p-0 tw-list-none">
       <li *ngFor="let item of autocompleteItems | slice:0:5; let i = index"
-          class="tw-flex tw-gap-2 tw-py-2 tw-px-1 tw-border-b tw-border-gray-100 last:tw-border-0"
+          (click)="goToResult(item)"
+          title="انتقل إلى الصفحة {{ item.data?.nOFPage }}"
+          class="tw-flex tw-gap-2 tw-py-2 tw-px-1 tw-border-b tw-border-gray-100 last:tw-border-0
+                 tw-cursor-pointer hover:tw-bg-gray-50"
           [class.tw-items-center]="!isMaximized"
           [class.tw-items-start]="isMaximized"
           dir="rtl">

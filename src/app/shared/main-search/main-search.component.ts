@@ -8,6 +8,7 @@ import { DataSharingService } from "src/app/dashboard/search/services/data-shari
 import { Search } from "src/app/core/services/search.service";
 import { ArabicNormalizerService } from "src/app/core/services/arabic-normalizer.service";
 import { SearchHistoryService } from "src/app/core/services/search-history.service";
+import { PageNavService } from "src/app/core/services/page-nav.service";
 
 export interface SearchResultItem {
   othmani: string;
@@ -58,7 +59,8 @@ export class MainSearchComponent implements OnInit, OnDestroy {
     private dataSharingService: DataSharingService,
     private normalizer: ArabicNormalizerService,    // Issue 9 – shared normaliser
     private historyService: SearchHistoryService,   // Bug 5  – shared history
-    private sanitizer: DomSanitizer
+    private sanitizer: DomSanitizer,
+    private _pageNav: PageNavService
   ) {}
 
   ngOnInit(): void {
@@ -154,7 +156,18 @@ export class MainSearchComponent implements OnInit, OnDestroy {
       inp.value = item.othmani;
       this.searchWord = item.othmani;
       this.showDropdown = false;
+      this.goToResult(item);
     }
+  }
+
+  /** Opens the mushaf on the page of a search result */
+  goToResult(item: SearchResultItem): void {
+    const page = item?.data?.nOFPage;
+    if (!page) return;
+    this.historyService.add(this.searchWord);
+    this.showDropdown = false;
+    this.closeDialog();
+    this._pageNav.goToPage(page);
   }
 
   removeHistoryItem(event: MouseEvent, word: string): void {

@@ -3,12 +3,13 @@ import { Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, 
 import { CarouselComponent, OwlOptions, SlidesOutputData } from "ngx-owl-carousel-o";
 import { MenuItem } from "primeng/api";
 import { ContextMenu } from "primeng/contextmenu";
-import { forkJoin } from "rxjs";
+import { forkJoin, Subscription } from "rxjs";
 import { BookmarkService } from "src/app/core/services/bookmark.service";
 import { ListenService } from "src/app/dashboard/listen/services/listen.service";
 import { Search } from "src/app/core/services/search.service";
 import { PrintService } from "src/app/shared/print/print.service";
 import { NgxSpinnerService } from "ngx-spinner";
+import { PageNavService } from "src/app/core/services/page-nav.service";
 
 
 const QuranInJsonURL = "assets/jsonData/QuranInJson.json";
@@ -408,7 +409,10 @@ private renderPage(page: number): void {
   tafseerText     = '';
   tafseerEdition  = 'ar.muyassar';
 
-  constructor(private _searchInstance: Search, private _http: HttpClient, private _bookmarkService: BookmarkService, private _listenService: ListenService, private _printService: PrintService, private _spinner: NgxSpinnerService, private _hostEl: ElementRef<HTMLElement>) { }
+  constructor(private _searchInstance: Search, private _http: HttpClient, private _bookmarkService: BookmarkService, private _listenService: ListenService, private _printService: PrintService, private _spinner: NgxSpinnerService, private _hostEl: ElementRef<HTMLElement>, private _pageNav: PageNavService) { }
+
+  /** Page requests made while the mushaf is already on screen (e.g. a header search result) */
+  private _pageNavSub?: Subscription;
 
   /** The page frame is now sized from the mushaf metrics rather than from a fixed
    *  share of the width, so its width can change without the window resizing.
@@ -433,6 +437,7 @@ private renderPage(page: number): void {
   }
 
   ngOnInit() {
+    this._pageNavSub = this._pageNav.requests$.subscribe((page) => this.navigateToPage(page));
     this.quranPages = this.groupQuranPages();
 
     // Build page → slide index lookup
@@ -1584,6 +1589,7 @@ private renderPage(page: number): void {
   }
 
   ngOnDestroy(): void {
+    this._pageNavSub?.unsubscribe();
     this.pauseSlideshow();
     this._frameObserver?.disconnect();
   }

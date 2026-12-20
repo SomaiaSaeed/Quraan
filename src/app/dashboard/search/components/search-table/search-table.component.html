@@ -151,7 +151,8 @@
     <!-- Dynamic rows -->
     <ng-container *ngFor="let item of pagedData; trackBy: trackByItem">
       <div class="tw-table-row tw-bg-white tw-border-b tw-border-gray-100
-                  hover:tw-bg-gray-50 tw-transition-colors tw-group">
+                  hover:tw-bg-gray-50 tw-transition-colors tw-group tw-cursor-pointer"
+           (click)="goToAya(item)">
 
         <div *ngFor="let col of visibleColumns"
              class="tw-table-cell tw-align-middle tw-px-4 tw-py-2 tw-text-right">
@@ -177,8 +178,9 @@
       <!-- Group rows -->
       <ng-container *ngIf="!isSuraCollapsed(group.name)">
         <div *ngFor="let item of group.items; trackBy: trackByItem"
+             (click)="goToAya(item)"
              class="tw-flex tw-items-center tw-gap-3 tw-px-4 tw-py-2 tw-bg-white
-                    tw-border-b tw-border-gray-100 hover:tw-bg-gray-50">
+                    tw-border-b tw-border-gray-100 hover:tw-bg-gray-50 tw-cursor-pointer">
 
           <!-- Othmani text + aya number at end (Quran style) -->
           <p class="tw-mb-0 tw-flex-1 tw-leading-8 tw-text-right tw-text-base"
@@ -193,7 +195,7 @@
 
           <!-- Navigation icon button -->
           <button class="nav-to-page-btn tw-shrink-0"
-                  (click)="goToAya(item)"
+                  (click)="goToAya(item); $event.stopPropagation()"
                   title="انتقل إلى الصفحة {{ item.data?.nOFPage }}">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

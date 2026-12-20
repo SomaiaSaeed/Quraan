@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { DataSharingService, ALL_COLUMNS, ColumnDef } from '../../services/data-sharing.service';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ArabicNormalizerService } from 'src/app/core/services/arabic-normalizer.service';
+import { PageNavService } from 'src/app/core/services/page-nav.service';
 
 interface SuraGroup {
   name: string;
@@ -51,6 +52,7 @@ export class SearchTableComponent implements OnInit {
     private cdr: ChangeDetectorRef,
     private sanitizer: DomSanitizer,
     private router: Router,
+    private _pageNav: PageNavService,
     private normalizer: ArabicNormalizerService   // Issue 9 – shared normaliser
   ) {}
 
@@ -246,8 +248,7 @@ export class SearchTableComponent implements OnInit {
   goToAya(item: any): void {
     const page = item.data?.nOFPage;
     if (!page) return;
-    localStorage.setItem('pendingNavPage', String(page));
-    this.router.navigateByUrl('/home');
+    this._pageNav.goToPage(page);
   }
 
   // ── export helpers ────────────────────────────────────────────────────────
